@@ -4,8 +4,8 @@ import AgentPromptButton from "./components/agent-prompt-button";
 import { getPackageVersion } from "../../utils/get-package-version";
 
 const version = getPackageVersion();
-// Until /downloads answers, and when that shared cache misses. 936,536 is the total of 20 November 2026.
-const FALLBACK_DOWNLOADS = __MESURER_DOWNLOADS__ ?? 936_536;
+// Until /downloads answers, or if it is unavailable. The hardcoded total is through 25 November 2026.
+const FALLBACK_DOWNLOADS = __MESURER_DOWNLOADS__ ?? 1_059_276;
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 function DigitReel({ digit, delay }: { digit: string; delay: number }) {
