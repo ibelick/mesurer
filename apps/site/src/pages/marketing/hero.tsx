@@ -4,8 +4,8 @@ import AgentPromptButton from "./components/agent-prompt-button";
 import { getPackageVersion } from "../../utils/get-package-version";
 
 const version = getPackageVersion();
-// Until /downloads answers, or if it is unavailable. The hardcoded total is through 25 November 2026.
-const FALLBACK_DOWNLOADS = __MESURER_DOWNLOADS__ ?? 1_059_276;
+// Until /downloads answers, or if it is unavailable. The hardcoded total was fetched on 30 November 2026.
+const FALLBACK_DOWNLOADS = __MESURER_DOWNLOADS__ ?? 1_086_340;
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 function DigitReel({ digit, delay }: { digit: string; delay: number }) {
@@ -71,7 +71,8 @@ export default function Hero() {
             v{version}
           </a>
           <span aria-hidden="true"> · </span>
-          <span key={downloadCount} className="inline-flex min-w-[7ch] items-center font-medium leading-none tabular-nums lining-nums text-strong">
+          <span className="sr-only">{downloadCount}</span>
+          <span aria-hidden="true" key={downloadCount} className="inline-flex min-w-[7ch] items-center font-medium leading-none tabular-nums lining-nums text-strong">
             {downloadCount.split("").map((character, index) =>
               character === "," ? (
                 <span key={`separator-${index}`}>{character}</span>
@@ -80,7 +81,7 @@ export default function Hero() {
               ),
             )}
           </span>
-          <span>downloads</span>
+          {" "}downloads
         </p>
       </div>
     </section>
