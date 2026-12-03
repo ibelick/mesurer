@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { useClientPath } from "./use-client-path";
 import { TOOLS, toolHref } from "./pages/tools/tools";
 
@@ -33,6 +33,16 @@ const prefetchRoute = (pathname: string) => {
   if (pathname === "/tools" || pathname.startsWith("/tools/")) return routeLoaders.tools();
   return null;
 };
+
+type PageComponent = ComponentType<{ path?: string }>;
+
+// Resolved before paint. React.lazy still suspends for one turn after this, and that empty
+// paint does not match the saved page.
+export function loadPage(pathname: string) {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const loading = prefetchRoute(path) ?? (path === "/old" ? import("./pages/old") : import("./pages/not-found"));
+  return loading.then((mod) => mod.default as PageComponent);
+}
 
 function RoutePrefetcher() {
   useEffect(() => {
@@ -79,11 +89,13 @@ function Analytics() {
   return null;
 }
 
-export function App() {
+export function App({ initialPage }: { initialPage: PageComponent }) {
   const path = useClientPath();
   const found = isPage(path);
   const canonical = `https://mesurer.dev${path === "/" ? "" : path}`;
-  const page =
+  const [start] = useState(path);
+  const Page = initialPage;
+  const lazyPage =
     !found ? (
       <NotFoundPage />
     ) : path === "/changelog" ? (
@@ -101,6 +113,9 @@ export function App() {
     ) : (
       <MarketingPage />
     );
+  // The saved page has no Suspense markers, so the first address renders the component already
+  // loaded. A later navigation still uses the lazy pages.
+  const page = path === start ? (path.startsWith("/tools") ? <Page path={path} /> : <Page />) : lazyPage;
 
   return (
     <>
@@ -112,7 +127,7 @@ export function App() {
       ) : null}
       <Analytics />
       <RoutePrefetcher />
-      <Suspense fallback={null}>{page}</Suspense>
+      {path === start ? page : <Suspense fallback={null}>{page}</Suspense>}
     </>
   );
 }

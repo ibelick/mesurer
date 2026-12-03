@@ -68,7 +68,7 @@ export default function Hero() {
         </nav>
         <p className="mt-4 text-pretty text-xs leading-[1.35] text-muted">
           <a href="https://www.npmjs.com/package/mesurer" target="_blank" rel="noreferrer" className="font-medium text-strong underline decoration-border underline-offset-2 transition-opacity duration-150 ease-out hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong">
-            v{version}
+            {`v${version}`}
           </a>
           <span aria-hidden="true"> · </span>
           <span className="sr-only">{downloadCount}</span>
@@ -81,7 +81,7 @@ export default function Hero() {
               ),
             )}
           </span>
-          {" "}downloads
+          {" downloads"}
         </p>
       </div>
     </section>
