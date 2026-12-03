@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { useClientPath } from "./use-client-path";
 import { TOOLS, toolHref } from "./pages/tools/tools";
 
@@ -23,6 +23,38 @@ const PAGES = new Set(["/", "/changelog", "/privacy", "/terms", "/docs", "/docs/
 
 /** Whether the site has a page at this address. Any other one shows the not-found page. */
 export const isPage = (path: string) => PAGES.has(path) || TOOLS.some((tool) => toolHref(tool.slug) === path);
+
+type RouteId = "marketing" | "changelog" | "privacy" | "terms" | "docs" | "tools" | "old" | "not-found";
+type PageComponent = ComponentType<{ path?: string }>;
+
+const extraLoaders = {
+  old: () => import("./pages/old"),
+  "not-found": () => import("./pages/not-found"),
+} as const;
+
+const preloaded = new Map<RouteId, PageComponent>();
+
+const routeIdFor = (pathname: string): RouteId => {
+  if (!isPage(pathname)) return "not-found";
+  if (pathname === "/changelog") return "changelog";
+  if (pathname === "/privacy") return "privacy";
+  if (pathname === "/terms") return "terms";
+  if (pathname === "/docs" || pathname.startsWith("/docs/")) return "docs";
+  if (pathname === "/tools" || pathname.startsWith("/tools/")) return "tools";
+  if (pathname === "/old") return "old";
+  return "marketing";
+};
+
+// Resolves the route module before the first paint. React.lazy still suspends for a turn even
+// when that module is already loaded, and a suspended first paint does not match the snapshot.
+export function preloadRoute(pathname: string) {
+  const id = routeIdFor(pathname);
+  if (preloaded.has(id)) return Promise.resolve();
+  const load = id === "old" || id === "not-found" ? extraLoaders[id] : routeLoaders[id];
+  return load().then((mod) => {
+    preloaded.set(id, mod.default as PageComponent);
+  });
+}
 
 const prefetchRoute = (pathname: string) => {
   if (pathname === "/") return routeLoaders.marketing();
@@ -83,24 +115,33 @@ export function App() {
   const path = useClientPath();
   const found = isPage(path);
   const canonical = `https://mesurer.dev${path === "/" ? "" : path}`;
-  const page =
-    !found ? (
-      <NotFoundPage />
-    ) : path === "/changelog" ? (
-      <ChangelogPage />
-    ) : path === "/privacy" ? (
-      <PrivacyPage />
-    ) : path === "/terms" ? (
-      <TermsPage />
-    ) : path === "/docs" || path.startsWith("/docs/") ? (
-      <DocsPage />
-    ) : path === "/tools" || path.startsWith("/tools/") ? (
-      <ToolsPage path={path} />
-    ) : path === "/old" ? (
-      <OldPage />
-    ) : (
-      <MarketingPage />
-    );
+  const routeId = routeIdFor(path);
+  const Loaded = preloaded.get(routeId);
+  // A preloaded page is drawn directly. Wrapping it in Suspense makes hydration look for
+  // markers the snapshot does not have, and React discards the HTML, images included.
+  const page = Loaded ? (
+    routeId === "tools" ? <Loaded path={path} /> : <Loaded />
+  ) : (
+    <Suspense fallback={null}>
+      {!found ? (
+        <NotFoundPage />
+      ) : path === "/changelog" ? (
+        <ChangelogPage />
+      ) : path === "/privacy" ? (
+        <PrivacyPage />
+      ) : path === "/terms" ? (
+        <TermsPage />
+      ) : path === "/docs" || path.startsWith("/docs/") ? (
+        <DocsPage />
+      ) : path === "/tools" || path.startsWith("/tools/") ? (
+        <ToolsPage path={path} />
+      ) : path === "/old" ? (
+        <OldPage />
+      ) : (
+        <MarketingPage />
+      )}
+    </Suspense>
+  );
 
   return (
     <>
@@ -112,7 +153,7 @@ export function App() {
       ) : null}
       <Analytics />
       <RoutePrefetcher />
-      <Suspense fallback={null}>{page}</Suspense>
+      {page}
     </>
   );
 }

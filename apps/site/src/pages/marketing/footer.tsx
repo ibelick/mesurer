@@ -40,7 +40,7 @@ export default function MarketingFooter() {
               <img src="/logo.svg" alt="" draggable={false} className="size-6" />
               <span>Mesurer</span>
             </a>
-            <span className="text-sm text-muted">© {currentYear}</span>
+            <span className="text-sm text-muted">{`© ${currentYear}`}</span>
           </div>
           <nav className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 xl:flex xl:flex-wrap" aria-label="Footer navigation">
           <div className="flex flex-col items-start gap-2">

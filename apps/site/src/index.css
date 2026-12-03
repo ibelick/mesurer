@@ -88,6 +88,7 @@ html::selection {
 
 .mesurer-digit-reel {
   animation: mesurer-digit-reel 1s ease-out both;
+  animation-delay: var(--mesurer-digit-delay, 0ms);
 }
 
 @media (prefers-reduced-motion: reduce) {

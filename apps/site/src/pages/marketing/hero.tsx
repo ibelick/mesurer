@@ -13,9 +13,11 @@ function DigitReel({ digit, delay }: { digit: string; delay: number }) {
     <span className="inline-flex h-[1em] w-[1ch] shrink-0 overflow-hidden leading-none">
       <span
         className="mesurer-digit-reel flex flex-col leading-none"
+        // Saved HTML puts spaces in custom properties. React's style string does not, and the values are the same.
+        suppressHydrationWarning
         style={{
           ["--mesurer-digit-offset" as string]: `${-Number(digit)}em`,
-          animationDelay: `${delay}ms`,
+          ["--mesurer-digit-delay" as string]: `${delay}ms`,
         }}
       >
         {DIGITS.map((value) => (
@@ -68,7 +70,7 @@ export default function Hero() {
         </nav>
         <p className="mt-4 text-pretty text-xs leading-[1.35] text-muted">
           <a href="https://www.npmjs.com/package/mesurer" target="_blank" rel="noreferrer" className="font-medium text-strong underline decoration-border underline-offset-2 transition-opacity duration-150 ease-out hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong">
-            v{version}
+            {`v${version}`}
           </a>
           <span aria-hidden="true"> · </span>
           <span className="sr-only">{downloadCount}</span>
@@ -81,7 +83,7 @@ export default function Hero() {
               ),
             )}
           </span>
-          {" "}downloads
+          {" downloads"}
         </p>
       </div>
     </section>

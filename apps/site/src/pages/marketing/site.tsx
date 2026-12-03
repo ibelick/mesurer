@@ -70,7 +70,7 @@ export function Header({
           rel="noreferrer"
           className="text-muted transition-colors hover:text-strong"
         >
-          v{version}
+          {`v${version}`}
         </a>
         <a
           href="https://github.com/ibelick/mesurer"
@@ -210,7 +210,7 @@ export function HomeContent() {
               <span className="text-medium text-strong">{feature.icon}</span>
               <p>
                 <span className="font-[450] text-strong">{feature.title}</span>{" "}
-                <span className="text-muted">- {feature.description}</span>
+                <span className="text-muted">{`- ${feature.description}`}</span>
               </p>
             </div>
           ))}

@@ -210,7 +210,7 @@ function Converter({ kind, to = "png" }: { kind: Kind; to?: Output }) {
           add(event.dataTransfer.files);
         }}
       >
-        <span className="text-strong">Drop {noun} files here, or click to choose</span>
+        <span className="text-strong">{`Drop ${noun} files here, or click to choose`}</span>
         <span className="text-[13px] text-muted">Converted in your browser. Nothing is uploaded.</span>
         <input
           type="file"
@@ -249,8 +249,7 @@ function Converter({ kind, to = "png" }: { kind: Kind; to?: Output }) {
                   convert(items, value);
                 }}
               >
-                {value}
-                {option.unit}
+                {`${value}${option.unit}`}
               </button>
             ))}
           </div>

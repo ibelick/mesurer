@@ -78,7 +78,7 @@ export default function ProductCarousel() {
               />
             </div>
             <figcaption className="mt-3 text-center text-sm">
-              <span className="text-strong">{slide.title}.</span>{" "}
+              <span className="text-strong">{`${slide.title}.`}</span>{" "}
               <span className="text-muted">{slide.description}</span>
             </figcaption>
           </figure>
