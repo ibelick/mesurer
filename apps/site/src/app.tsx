@@ -2,50 +2,46 @@ import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { useClientPath } from "./use-client-path";
 import { TOOLS, toolHref } from "./pages/tools/tools";
 
-const loaders = {
+const routeLoaders = {
   marketing: () => import("./pages/marketing/route"),
   changelog: () => import("./pages/changelog"),
   privacy: () => import("./pages/privacy"),
   terms: () => import("./pages/terms"),
   docs: () => import("./pages/docs"),
   tools: () => import("./pages/tools"),
-  old: () => import("./pages/old"),
-  "not-found": () => import("./pages/not-found"),
 } as const;
-
-type RouteId = keyof typeof loaders;
-type PageComponent = ComponentType<{ path?: string }>;
-
-const MarketingPage = lazy(loaders.marketing);
-const ChangelogPage = lazy(loaders.changelog);
-const PrivacyPage = lazy(loaders.privacy);
-const TermsPage = lazy(loaders.terms);
-const DocsPage = lazy(loaders.docs);
-const ToolsPage = lazy(loaders.tools);
-const OldPage = lazy(loaders.old);
-const NotFoundPage = lazy(loaders["not-found"]);
+const MarketingPage = lazy(routeLoaders.marketing);
+const ChangelogPage = lazy(routeLoaders.changelog);
+const PrivacyPage = lazy(routeLoaders.privacy);
+const TermsPage = lazy(routeLoaders.terms);
+const DocsPage = lazy(routeLoaders.docs);
+const ToolsPage = lazy(routeLoaders.tools);
+const OldPage = lazy(() => import("./pages/old"));
+const NotFoundPage = lazy(() => import("./pages/not-found"));
 
 const PAGES = new Set(["/", "/changelog", "/privacy", "/terms", "/docs", "/docs/props", "/docs/shortcuts", "/tools", "/old"]);
 
 /** Whether the site has a page at this address. Any other one shows the not-found page. */
 export const isPage = (path: string) => PAGES.has(path) || TOOLS.some((tool) => toolHref(tool.slug) === path);
 
-const routeIdFor = (pathname: string): RouteId => {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  if (!isPage(path)) return "not-found";
-  if (path === "/changelog") return "changelog";
-  if (path === "/privacy") return "privacy";
-  if (path === "/terms") return "terms";
-  if (path === "/docs" || path.startsWith("/docs/")) return "docs";
-  if (path === "/tools" || path.startsWith("/tools/")) return "tools";
-  if (path === "/old") return "old";
-  return "marketing";
+const prefetchRoute = (pathname: string) => {
+  if (pathname === "/") return routeLoaders.marketing();
+  if (pathname === "/changelog") return routeLoaders.changelog();
+  if (pathname === "/privacy") return routeLoaders.privacy();
+  if (pathname === "/terms") return routeLoaders.terms();
+  if (pathname === "/docs" || pathname.startsWith("/docs/")) return routeLoaders.docs();
+  if (pathname === "/tools" || pathname.startsWith("/tools/")) return routeLoaders.tools();
+  return null;
 };
 
-// The module for this address, resolved before paint. React.lazy still suspends for one turn
-// after this, and that empty first paint does not match the saved page.
+type PageComponent = ComponentType<{ path?: string }>;
+
+// Resolved before paint. React.lazy still suspends for one turn after this, and that empty
+// paint does not match the saved page.
 export function loadPage(pathname: string) {
-  return loaders[routeIdFor(pathname)]().then((mod) => mod.default as PageComponent);
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const loading = prefetchRoute(path) ?? (path === "/old" ? import("./pages/old") : import("./pages/not-found"));
+  return loading.then((mod) => mod.default as PageComponent);
 }
 
 function RoutePrefetcher() {
@@ -53,14 +49,14 @@ function RoutePrefetcher() {
     if (window.__MESURER_PRERENDER__) return;
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     if (import.meta.env.DEV) {
-      void Promise.all(Object.values(loaders).map((load) => load()));
+      void Promise.all(Object.values(routeLoaders).map((load) => load()));
       return;
     }
     const preloadOnIntent = (event: Event) => {
       const anchor = (event.target as Element | null)?.closest("a");
       if (!anchor || anchor.target === "_blank") return;
       const url = new URL(anchor.href, window.location.href);
-      if (url.origin === window.location.origin) void loaders[routeIdFor(url.pathname)]();
+      if (url.origin === window.location.origin) void prefetchRoute(url.pathname);
     };
     document.addEventListener("pointerover", preloadOnIntent, { passive: true });
     document.addEventListener("focusin", preloadOnIntent);
@@ -97,33 +93,29 @@ export function App({ initialPage }: { initialPage: PageComponent }) {
   const path = useClientPath();
   const found = isPage(path);
   const canonical = `https://mesurer.dev${path === "/" ? "" : path}`;
-  // The saved page has no Suspense markers. The first route is the component we already loaded.
-  // A later client navigation still uses the lazy pages.
-  const [startId] = useState(() => routeIdFor(window.location.pathname.replace(/\/+$/, "") || "/"));
+  const [start] = useState(path);
   const Page = initialPage;
-  const page = routeIdFor(path) === startId ? (
-    startId === "tools" ? <Page path={path} /> : <Page />
-  ) : (
-    <Suspense fallback={null}>
-      {!found ? (
-        <NotFoundPage />
-      ) : path === "/changelog" ? (
-        <ChangelogPage />
-      ) : path === "/privacy" ? (
-        <PrivacyPage />
-      ) : path === "/terms" ? (
-        <TermsPage />
-      ) : path === "/docs" || path.startsWith("/docs/") ? (
-        <DocsPage />
-      ) : path === "/tools" || path.startsWith("/tools/") ? (
-        <ToolsPage path={path} />
-      ) : path === "/old" ? (
-        <OldPage />
-      ) : (
-        <MarketingPage />
-      )}
-    </Suspense>
-  );
+  const lazyPage =
+    !found ? (
+      <NotFoundPage />
+    ) : path === "/changelog" ? (
+      <ChangelogPage />
+    ) : path === "/privacy" ? (
+      <PrivacyPage />
+    ) : path === "/terms" ? (
+      <TermsPage />
+    ) : path === "/docs" || path.startsWith("/docs/") ? (
+      <DocsPage />
+    ) : path === "/tools" || path.startsWith("/tools/") ? (
+      <ToolsPage path={path} />
+    ) : path === "/old" ? (
+      <OldPage />
+    ) : (
+      <MarketingPage />
+    );
+  // The saved page has no Suspense markers, so the first address renders the component already
+  // loaded. A later navigation still uses the lazy pages.
+  const page = path === start ? (path.startsWith("/tools") ? <Page path={path} /> : <Page />) : lazyPage;
 
   return (
     <>
@@ -135,7 +127,7 @@ export function App({ initialPage }: { initialPage: PageComponent }) {
       ) : null}
       <Analytics />
       <RoutePrefetcher />
-      {page}
+      {path === start ? page : <Suspense fallback={null}>{page}</Suspense>}
     </>
   );
 }

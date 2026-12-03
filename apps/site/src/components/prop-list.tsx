@@ -5,7 +5,7 @@ const props: { name: string; description: ReactNode }[] = [
     name: "highlightColor",
     description: (
       <>
-        {"Base color for selection/hover overlays (defaults to "}
+        Base color for selection/hover overlays (defaults to{" "}
         <code className="code">oklch(0.62 0.18 255)</code>)
       </>
     ),

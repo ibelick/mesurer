@@ -237,7 +237,7 @@ function Picker() {
           <div key={name} className="flex items-center justify-between gap-3 rounded-lg border border-black/10 px-3 py-2" style={{ backgroundColor: hex, color: text }}>
             <span>{name}</span>
             <span className="font-mono text-[13px]">
-              {`${ratio.toFixed(2)}:1 · ${grade(ratio)}`}
+              {ratio.toFixed(2)}:1 · {grade(ratio)}
             </span>
           </div>
         ))}
