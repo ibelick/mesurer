@@ -13,11 +13,9 @@ function DigitReel({ digit, delay }: { digit: string; delay: number }) {
     <span className="inline-flex h-[1em] w-[1ch] shrink-0 overflow-hidden leading-none">
       <span
         className="mesurer-digit-reel flex flex-col leading-none"
-        // Saved HTML puts spaces in custom properties. React's style string does not, and the values are the same.
-        suppressHydrationWarning
         style={{
           ["--mesurer-digit-offset" as string]: `${-Number(digit)}em`,
-          ["--mesurer-digit-delay" as string]: `${delay}ms`,
+          animationDelay: `${delay}ms`,
         }}
       >
         {DIGITS.map((value) => (
